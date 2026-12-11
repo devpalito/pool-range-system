@@ -1,0 +1,5 @@
+# Example only: edit absolute paths, then install with: crontab cron.example
+# CRON_TZ is supported by Cronie; on other cron implementations set the host timezone accordingly.
+CRON_TZ=Africa/Lagos
+0 */2 * * * /absolute/path/to/pool-range-system/run_2h.sh
+30 7 * * * cd /absolute/path/to/pool-range-system && /usr/bin/python3 make_daily_report.py >> logs/cron.log 2>&1
