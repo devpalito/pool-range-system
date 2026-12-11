@@ -11,11 +11,14 @@ def check_positions(positions):
    elif min(px-lo,hi-px)<=(hi-lo)*0.03: status="IN_RANGE (NEAR_EDGE)"
    else: status="IN_RANGE"
    if p["id"].startswith(("S1","S2","S3")):
-    from make_daily_report import live_price
-    sym={"S1":"AAPL","S2":"TSLA","S3":"NVDA"}[p["id"][:2]]
-    spot=live_price("stock",sym)
-    gap=abs(live["price_usd"]-spot)/spot if spot else None
-    if gap is not None and gap>0.02: status+=" (ONCHAIN/SPOT GAP >2% — REVIEW)"
+    try:
+     from make_daily_report import live_price
+     sym={"S1":"AAPL","S2":"TSLA","S3":"NVDA"}[p["id"][:2]]
+     spot=live_price("stock",sym)
+     gap=abs(live["price_usd"]-spot)/spot if spot else None
+     if gap is not None and gap>0.02: status+=" (ONCHAIN/SPOT GAP >2% — REVIEW)"
+    except Exception:
+     status+=" (SPOT COMPARISON UNAVAILABLE)"
    p["_live_pool"]=live; rows.append((p,px,status))
   except Exception as exc: rows.append((p,None,"DATA_UNAVAILABLE — "+str(exc)[:160]))
  return rows
