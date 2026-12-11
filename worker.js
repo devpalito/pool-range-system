@@ -128,6 +128,7 @@ export default {
       const value = await env.POOL_MONITOR_KV.get(`report:${day}`);
       return value ? new Response(value, { headers: { "content-type": "application/json" } }) : Response.json({ error: "Report not found" }, { status: 404 });
     }
-    return Response.json({ service: "pool-range-system", endpoints: ["/health", "/status", "/report/YYYY-MM-DD"], mode: "READ_ONLY" });
+    if (env.ASSETS && request.method === "GET") return env.ASSETS.fetch(request);
+    return Response.json({ service: "pool-range-system", endpoints: ["/health", "/status", "/report/YYYY-MM-DD", "/"], dashboard: "/", mode: "READ_ONLY" });
   },
 };
