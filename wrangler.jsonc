@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pool-range-system",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-11",
+  "observability": { "enabled": true },
+  "triggers": {
+    "crons": [
+      "0 */2 * * *",
+      "30 6 * * *"
+    ]
+  },
+  "kv_namespaces": [
+    { "binding": "POOL_MONITOR_KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+  ],
+  "vars": {
+    "UNISWAP_V3_ETH_SUBGRAPH_ID": "5zvR82QoaXYFyDEKLZ9t6v9adgnptxYpKpSbxtgVENFV"
+  }
+}
