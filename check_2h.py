@@ -25,8 +25,15 @@ def check_positions(positions):
 if __name__=="__main__":
  positions=json.load(open(os.path.join(BASE,"positions.json")))
  print("READ-ONLY POOL CHECK —",datetime.datetime.now(datetime.timezone.utc).isoformat())
- for p,px,status in check_positions(positions):
-  if px is None: print(p["id"],status)
+ rows=check_positions(positions)
+ unavailable=0
+ for p,px,status in rows:
+  if px is None:
+   unavailable+=1
+   print(p["id"],status)
   else:
    live=p.get("_live_pool",{})
    print("{} {}: {} {}/{} range [{},{}] -> {}; liquidity {}; h24 {}".format(p["id"],p["pool"],px,live.get("quote"),live.get("base"),p["range_low"],p["range_high"],status,live.get("liquidity_usd","n/a"),live.get("volume_h24_usd","n/a")))
+ if unavailable:
+  print("ERROR: {} pool(s) unavailable; do not rely on this check".format(unavailable))
+  raise SystemExit(2)
