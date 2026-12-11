@@ -1,4 +1,5 @@
-# Example only: edit absolute paths, then install with: crontab cron.example
+# Example only: replace absolute paths, then append these entries using: crontab -e
+# Do not replace an existing crontab wholesale with this example.
 # CRON_TZ is supported by Cronie; on other cron implementations set the host timezone accordingly.
 CRON_TZ=Africa/Lagos
 0 */2 * * * /absolute/path/to/pool-range-system/run_2h.sh
