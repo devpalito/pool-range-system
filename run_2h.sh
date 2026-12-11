@@ -12,7 +12,7 @@
 # Replace /home/YOU/pool-range-system with output of: pwd
 # Test first with: */5 * * * * ... then switch to 0 */2 * * *
 #
-set -u
+set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
@@ -27,6 +27,7 @@ fi
 
 LOG="logs/cron.log"
 STAMP="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+START_LINE="$(wc -l < "$LOG")"
 echo "===== $STAMP run_2h start (dir=$SCRIPT_DIR, python=$PYTHON) =====" | tee -a "$LOG"
 
 FAIL=0
@@ -55,7 +56,7 @@ else
   FAIL=1
 fi
 
-if grep -q "REPOSITION" "$LOG" 2>/dev/null; then
+if tail -n "+$((START_LINE + 1))" "$LOG" | grep -q "REPOSITION"; then
   echo "[run_2h] NOTE: REPOSITION found in log — review manually. System never moves funds." | tee -a "$LOG"
 fi
 
