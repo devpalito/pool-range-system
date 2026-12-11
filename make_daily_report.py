@@ -37,40 +37,9 @@ def live_price(kind, sym):
         return float(d["chart"]["result"][0]["meta"]["regularMarketPrice"])
 
 def check_positions(positions):
-    rows = []
-    for p in positions:
-        pid = p["id"]
-        try:
-            if pid.startswith("P2"):
-                px = 1.0
-                lo, hi = p["range_low"], p["range_high"]
-                st = "IN_RANGE" if lo <= px <= hi else "OUT_OF_RANGE *** REPOSITION ***"
-            elif pid.startswith("P3"):
-                b = live_price("crypto", "BTC-USD")
-                e = live_price("crypto", "ETH-USD")
-                px = b / e
-                lo, hi = p["range_low"], p["range_high"]
-                st = "IN_RANGE" if lo <= px <= hi else "OUT_OF_RANGE *** REPOSITION ***"
-                if "IN_RANGE" in st and (px < lo * 1.03 or px > hi * 0.97):
-                    st += " (NEAR_EDGE)"
-            elif pid.startswith("P1") or pid.startswith("P4"):
-                px = live_price("crypto", "ETH-USD")
-                lo, hi = p["range_low"], p["range_high"]
-                st = "IN_RANGE" if lo <= px <= hi else "OUT_OF_RANGE *** REPOSITION ***"
-                if "IN_RANGE" in st and (px < lo * 1.03 or px > hi * 0.97):
-                    st += " (NEAR_EDGE)"
-            else:
-                spot_sym = {"S1": "AAPL", "S2": "TSLA", "S3": "NVDA"}[pid[:2]]
-                px = live_price("stock", spot_sym)
-                lo, hi = p["range_low"], p["range_high"]
-                st = "IN_RANGE" if lo * 0.99 <= px <= hi * 1.01 else "OUT_OF_RANGE *** REPOSITION ***"
-                if "IN_RANGE" in st and (px < lo * 1.05 or px > hi * 0.95):
-                    st += " (NEAR_EDGE)"
-        except Exception as e:
-            px = None
-            st = "PRICE FETCH FAILED (" + str(e)[:120] + ")"
-        rows.append((p, px, st))
-    return rows
+    # Share the exact same live-pool checks as the two-hour monitor.
+    from check_2h import check_positions as monitor_positions
+    return monitor_positions(positions)
 
 def short_wallet(w):
     if w and w.startswith("0x") and len(w) == 42:
