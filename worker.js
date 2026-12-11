@@ -112,7 +112,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/health") return Response.json({ ok: true, mode: "READ_ONLY" });
-    if (url.pathname === "/status" || url.pathname.startsWith("/report/")) {\n      const token = env.STATUS_TOKEN || "";\n      if (!token || request.headers.get("authorization") !== `Bearer ${token}`) {\n        return Response.json({ error: "Unauthorized" }, { status: 401 });\n      }\n    }\n    if (url.pathname === "/status") {
+    if (url.pathname === "/status" || url.pathname.startsWith("/report/")) {
+      const token = env.STATUS_TOKEN || "";
+      if (!token || request.headers.get("authorization") !== `Bearer ${token}`) {
+        return Response.json({ error: "Unauthorized" }, { status: 401 });
+      }
+    }
+    if (url.pathname === "/status") {
       const value = await env.POOL_MONITOR_KV.get("latest:monitor");
       return value ? new Response(value, { headers: { "content-type": "application/json" } }) : Response.json({ error: "No scheduled check stored yet" }, { status: 404 });
     }
