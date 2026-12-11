@@ -42,3 +42,12 @@ python3 check_2h.py
 - `charts/*.png` (7 candlestick charts with ranges)
 - `reports/daily_2026-12-11.md` (daily report #1)
 - `data/snapshot.json` (raw prices to audit)
+
+
+## Monitoring accuracy and server scheduling
+
+The current monitor fetches each configured pool's live pair data from DexScreener and validates the returned token pair before classifying its range. A failed lookup is reported as `DATA_UNAVAILABLE`, never as `IN_RANGE`. The xStocks checks compare the on-chain token price with the underlying stock quote; a missing stock quote is separately identified. The stock candlestick charts are explicitly underlying-stock proxies, not xStock pool candles. The USDC/USDT chart is omitted until a trustworthy historical pool-candle source is configured.
+
+The Uniswap V3 wallet-position query uses **The Graph Gateway** credentials (`THEGRAPH_API_KEY`) and the Ethereum V3 subgraph ID. The optional Uniswap Trading API key (`UNISWAP_API_KEY`) is a separate credential used only by the quote-only helper. Neither credential is a wallet connection or signing permission. Put the public wallet address in the server's local `.env`; never add private keys or seed phrases.
+
+Copy `cron.example` to your crontab only after replacing `/absolute/path/to/pool-range-system` and checking your server's cron timezone support. The example uses Africa/Lagos at 07:30 for the daily report. Cron is not installed by GitHub commits; it must be installed on the machine running this repository.
