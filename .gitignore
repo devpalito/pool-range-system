@@ -1,0 +1,10 @@
+# Secrets — never commit
+.env
+*.log
+alerts.log
+# Generated / cache
+__pycache__/
+*.pyc
+charts.zip
+data/snapshot.json
+.DS_Store

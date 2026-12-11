@@ -1,0 +1,8 @@
+id,pool,chain,dex,fee_tier,reference_price,range_low,range_high,pool_url
+P1_ETH_USDC_ETH,WETH / USDC,ethereum,Uniswap V3,0.05%,1441.87,1180.0,1700.0,
+P2_USDC_USDT_ETH,USDC / USDT,ethereum,Uniswap V3,0.01%,1.0,0.99,1.01,
+P3_WBTC_WETH_ETH,WBTC / WETH (ratio),ethereum,Uniswap V3,0.05%,32.38,28.5,40.5,
+P4_WETH_USDC_BASE,WETH / USDC,base,Uniswap V3,0.05%,1441.87,1180.0,1700.0,
+S1_AAPLX_USDC_SOL,AAPLx / USDC,solana,Raydium CLMM,variable - check pool page,340.66,290.0,392.0,https://dexscreener.com/solana/apnivwuzbzorutajdyjclba4avw4dkgdv5fhxo6qrazt
+S2_TSLAX_USDC_SOL,TSLAx / USDC,solana,Raydium CLMM,variable - check pool page,349.53,262.0,437.0,https://dexscreener.com/solana/8adabqktrs6hvmjyc6ezebgdiaxhlygridwkwwp1npff
+S3_NVDAX_USDC_SOL,NVDAx / USDC,solana,Raydium CLMM,variable - check pool page,128.3,103.0,154.0,https://dexscreener.com/solana/49imatqtoyabsyaqc8gafvq6aebfvdxsrh44oiatyyw6
