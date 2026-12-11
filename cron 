@@ -1,0 +1,3 @@
+0 */2 * * * /home/YOUR_USER/pool-range-system/run_2h.sh >> /home/YOUR_USER/pool-range-system/logs/cron.log 2>&1
+
+30 7 * * * cd /home/YOUR_USER/pool-range-system && /usr/bin/python3 make_daily_report.py >> logs/cron.log 2>&1
