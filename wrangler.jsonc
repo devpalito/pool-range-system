@@ -11,7 +11,7 @@
     ]
   },
   "kv_namespaces": [
-    { "binding": "POOL_MONITOR_KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+    { "binding": "POOL_MONITOR_KV", "id": "5c8cf30c57fe4b5fadb3f5dbb112c4fc" }
   ],
   "vars": {
     "UNISWAP_V3_ETH_SUBGRAPH_ID": "5zvR82QoaXYFyDEKLZ9t6v9adgnptxYpKpSbxtgVENFV"
