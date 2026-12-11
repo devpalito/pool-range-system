@@ -8,10 +8,9 @@ def load_dotenv(path=None):
    if line and not line.startswith("#") and "=" in line:
     k,v=line.split("=",1); os.environ.setdefault(k.strip(),v.strip())
 load_dotenv()
-DEFAULT_SWAPPER="0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
 def wallet_address():
  w=os.getenv("WALLET_ADDRESS","").strip()
- return w if w.startswith("0x") and len(w)==42 else DEFAULT_SWAPPER
+ return w if w.startswith("0x") and len(w)==42 else ""
 def _gateway_url():
  gw=os.getenv("THEGRAPH_GATEWAY_URL","https://gateway.thegraph.com/api").rstrip("/")
  key=os.getenv("THEGRAPH_API_KEY","")
@@ -40,8 +39,10 @@ def trade_quote(token_in="0x0000000000000000000000000000000000000000",token_out=
  base=os.getenv("UNISWAP_TRADE_API_URL","https://trade-api.gateway.uniswap.org/v1").rstrip("/")
  key=os.getenv("UNISWAP_API_KEY","")
  if not key: return {"connected":False,"reason":"UNISWAP_API_KEY missing"}
- body=json.dumps({"type":"EXACT_INPUT","amount":amount,"tokenInChainId":chain_id,"tokenOutChainId":chain_id,"tokenIn":token_in,"tokenOut":token_out,"swapper":swapper or wallet_address(),"autoSlippage":"DEFAULT","routingPreference":"BEST_PRICE"}).encode()
+ wallet=swapper or wallet_address()
+ if not wallet: return {"connected":False,"reason":"Set WALLET_ADDRESS to your public Ethereum address"}
+ body=json.dumps({"type":"EXACT_INPUT","amount":amount,"tokenInChainId":chain_id,"tokenOutChainId":chain_id,"tokenIn":token_in,"tokenOut":token_out,"swapper":wallet,"autoSlippage":"DEFAULT","routingPreference":"BEST_PRICE"}).encode()
  req=urllib.request.Request(base+"/quote",data=body,headers={"Content-Type":"application/json","Accept":"application/json","x-api-key":key})
  with urllib.request.urlopen(req,timeout=25) as r: d=json.loads(r.read().decode())
  q=d.get("quote") or {}
- return {"connected":True,"routing":d.get("routing"),"requestId":d.get("requestId"),"swapper":swapper or wallet_address(),**{k:q[k] for k in ("amountOut","amountIn","gasFeeUsd","priceImpact") if k in q}}
+ return {"connected":True,"routing":d.get("routing"),"requestId":d.get("requestId"),"swapper":wallet,**{k:q[k] for k in ("amountOut","amountIn","gasFeeUsd","priceImpact") if k in q}}
