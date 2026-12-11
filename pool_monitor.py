@@ -5,7 +5,7 @@ POOLS = {
  "P1_ETH_USDC_ETH": ("ethereum","0x88e6a0c2ddd26feeb64f039a2c41296fcb377fba7","WETH","USDC"),
  "P2_USDC_USDT_ETH": ("ethereum","0x3416cf6c891457f8838d2c46e0a63b5f233f4b5e","USDC","USDT"),
  "P3_WBTC_WETH_ETH": ("ethereum","0xcbcdf9626bccd2ca2b5a068c0de1df35b1688f32","WBTC","WETH"),
- "P4_WETH_USDC_BASE": ("base","0xd0b53d9277642d899df5c898a86fada7aacbad","WETH","USDC"),
+ "P4_WETH_USDC_BASE": ("base","0xd0b53d9277642d899df5c87a3966a349a798f224","WETH","USDC"),
 }
 def _get(url):
  req=urllib.request.Request(url,headers={"User-Agent":"pool-range-system/2.1"})
