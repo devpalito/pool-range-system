@@ -1,0 +1,16 @@
+[Unit]
+Description=pool-range-system TradingView alert receiver (local only)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/pool-range-system
+ExecStart=/usr/bin/python3 /opt/pool-range-system/alert_server.py
+Restart=on-failure
+RestartSec=10
+# Secrets come from /opt/pool-range-system/.env (never in git)
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
