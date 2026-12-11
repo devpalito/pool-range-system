@@ -77,7 +77,7 @@ async function checkAll() {
 async function walletSummary(env) {
   const wallet = (env.WALLET_ADDRESS || "").trim();
   if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) return { configured: false, reason: "WALLET_ADDRESS missing or invalid" };
-  if (!env.THEGRAPH_API_KEY) return { configured: true, address: wallet, indexed: false, reason: "THEGRAPH_API_KEY secret not configured" };
+  if (!env.THEGRAPH_API_KEY) return { configured: true, address: `${wallet.slice(0, 6)}...${wallet.slice(-4)}`, indexed: false, reason: "THEGRAPH_API_KEY secret not configured" };
   const subgraph = env.UNISWAP_V3_ETH_SUBGRAPH_ID || "5zvR82QoaXYFyDEKLZ9t6v9adgnptxYpKpSbxtgVENFV";
   const url = `${GRAPH}/${env.THEGRAPH_API_KEY}/subgraphs/id/${subgraph}`;
   const query = "query($w:String!){ positions(first:50, where:{owner:$w}, orderBy:liquidity, orderDirection:desc){ id owner pool{ token0{symbol} token1{symbol} feeTier } tickLower tickUpper liquidity } }";
@@ -87,9 +87,9 @@ async function walletSummary(env) {
       body: JSON.stringify({ query, variables: { w: wallet.toLowerCase() } }),
     });
     if (data.errors) throw new Error(JSON.stringify(data.errors).slice(0, 200));
-    return { configured: true, address: wallet, indexed: true, positions: data.data?.positions || [] };
+    return { configured: true, address: `${wallet.slice(0, 6)}...${wallet.slice(-4)}`, indexed: true, positions: data.data?.positions || [] };
   } catch (error) {
-    return { configured: true, address: wallet, indexed: false, reason: String(error).slice(0, 200) };
+    return { configured: true, address: `${wallet.slice(0, 6)}...${wallet.slice(-4)}`, indexed: false, reason: String(error).slice(0, 200) };
   }
 }
 
@@ -112,7 +112,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/health") return Response.json({ ok: true, mode: "READ_ONLY" });
-    if (url.pathname === "/status") {
+    if (url.pathname === "/status" || url.pathname.startsWith("/report/")) {\n      const token = env.STATUS_TOKEN || "";\n      if (!token || request.headers.get("authorization") !== `Bearer ${token}`) {\n        return Response.json({ error: "Unauthorized" }, { status: 401 });\n      }\n    }\n    if (url.pathname === "/status") {
       const value = await env.POOL_MONITOR_KV.get("latest:monitor");
       return value ? new Response(value, { headers: { "content-type": "application/json" } }) : Response.json({ error: "No scheduled check stored yet" }, { status: 404 });
     }
