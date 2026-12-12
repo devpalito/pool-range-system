@@ -1,99 +1,48 @@
-"""Build candlestick PNGs with position-range overlays."""
+"""Create candlestick charts. Stock-token charts are underlying-stock proxies, not token-pool candles."""
 import json, os
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
-
-BASE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(BASE, "data", "snapshot.json")
-POS = os.path.join(BASE, "positions.json")
-OUT = os.path.join(BASE, "charts")
-
-def draw_candles(ax, candles, title):
-    opens = [c["open"] for c in candles]
-    closes = [c["close"] for c in candles]
-    highs = [c["high"] for c in candles]
-    lows = [c["low"] for c in candles]
-    xs = list(range(len(candles)))
-    for i in xs:
-        color = "#26a69a" if closes[i] >= opens[i] else "#ef5350"
-        ax.plot([i, i], [lows[i], highs[i]], color=color, linewidth=1)
-        lower = min(opens[i], closes[i]); h = abs(closes[i]-opens[i]) or (highs[i]-lows[i])*0.01
-        ax.add_patch(patches.Rectangle((i-0.35, lower), 0.7, h, facecolor=color, edgecolor=color))
-    step = max(1, len(xs)//8)
-    ax.set_xticks(xs[::step])
-    ax.set_xticklabels([candles[i]["time"][5:] for i in xs[::step]], rotation=30, fontsize=7)
-    ax.set_title(title, fontsize=10, fontweight="bold")
-    ax.grid(alpha=0.25)
-
+BASE=os.path.dirname(os.path.abspath(__file__))
+DATA=os.path.join(BASE,"data","snapshot.json")
+POS=os.path.join(BASE,"positions.json")
+OUT=os.path.join(BASE,"charts")
+def draw_candles(ax,candles,title):
+    xs=list(range(len(candles)))
+    for i,c in enumerate(candles):
+        o,h,l,cl=[float(c[k]) for k in ("open","high","low","close")]
+        color="#26a69a" if cl>=o else "#ef5350"
+        ax.plot([i,i],[l,h],color=color,linewidth=1)
+        ax.add_patch(patches.Rectangle((i-.32,min(o,cl)),.64,max(abs(cl-o),1e-10),facecolor=color,edgecolor=color))
+    step=max(1,len(xs)//8); ax.set_xticks(xs[::step])
+    ax.set_xticklabels([candles[i]["time"][5:] for i in xs[::step]],rotation=30,fontsize=7)
+    ax.set_title(title,fontsize=9,fontweight="bold"); ax.grid(alpha=.25)
+def ratio_candles(btc,eth):
+    out=[]
+    for b,e in zip(btc,eth):
+        if not e["open"] or not e["high"] or not e["low"] or not e["close"]: continue
+        out.append({"time":e["time"],"open":b["open"]/e["open"],"high":b["high"]/e["low"],"low":b["low"]/e["high"],"close":b["close"]/e["close"]})
+    return out
 def main():
-    os.makedirs(OUT, exist_ok=True)
-    snap = json.load(open(DATA))
-    positions = json.load(open(POS))
-    # map position -> candle key
-    key_map = {"ETH": "ETH-USD", "BTC": "BTC-USD", "SOL": "SOL-USD",
-               "AAPLx": "AAPL", "TSLAx": "TSLA", "NVDAx": "NVDA"}
-    made = []
-    eth = snap["pools"]["ETH-USD"]["candles"][-60:]
-    btc = snap["pools"]["BTC-USD"]["candles"][-60:]
+    os.makedirs(OUT,exist_ok=True); snap=json.load(open(DATA)); positions=json.load(open(POS)); pools=snap.get("pools",{}); made=0
     for p in positions:
-        # Special: stable-stable flat chart
-        if p["id"] == "P2_USDC_USDT_ETH":
-            fig, ax = plt.subplots(figsize=(9, 4.5))
-            ax.axhspan(p["range_low"], p["range_high"], color="#2962FF", alpha=0.10)
-            ax.axhline(1.0, color="black", linestyle=":", linewidth=1, label="peg 1.00")
-            ax.axhline(p["range_low"], color="#2962FF", linestyle="--", linewidth=1)
-            ax.axhline(p["range_high"], color="#2962FF", linestyle="--", linewidth=1)
-            ax.set_ylim(0.985, 1.015)
-            ax.set_title(f"{p['id']} — {p['pool']} | stable range 0.99-1.01", fontsize=10, fontweight="bold")
-            ax.set_ylabel("USD"); ax.grid(alpha=0.25); ax.legend(fontsize=8)
-            fig.tight_layout()
-            fn = os.path.join(OUT, f"{p['id']}.png")
-            fig.savefig(fn, dpi=150); plt.close(fig); made.append(fn)
-            print(f"OK {fn}"); continue
-        # Special: WBTC/WETH ratio chart
-        if p["id"] == "P3_WBTC_WETH_ETH":
-            ratio = [b["close"]/e["close"] for b, e in zip(btc, eth)]
-            times = [c["time"][5:] for c in eth]
-            fig, ax = plt.subplots(figsize=(9, 4.5))
-            ax.plot(range(len(ratio)), ratio, linewidth=1.5)
-            ax.axhspan(p["range_low"], p["range_high"], color="#2962FF", alpha=0.10, label="LP ratio range")
-            ax.axhline(p["range_low"], color="#2962FF", linestyle="--", linewidth=1)
-            ax.axhline(p["range_high"], color="#2962FF", linestyle="--", linewidth=1)
-            ax.axhline(p["reference_price"], color="black", linestyle=":", linewidth=1)
-            step = max(1, len(times)//8)
-            ax.set_xticks(list(range(len(times)))[::step])
-            ax.set_xticklabels(times[::step], rotation=30, fontsize=7)
-            ax.set_title(f"{p['id']} — {p['pool']} | BTC/ETH ratio", fontsize=10, fontweight="bold")
-            ax.set_ylabel("BTC per WETH equiv"); ax.grid(alpha=0.25); ax.legend(fontsize=7)
-            fig.tight_layout()
-            fn = os.path.join(OUT, f"{p['id']}.png")
-            fig.savefig(fn, dpi=150); plt.close(fig); made.append(fn)
-            print(f"OK {fn}"); continue
-    for p in positions:
-        asset = p["chart_asset"]
-        ckey = key_map.get(asset)
-        if not ckey or ckey not in snap.get("pools", {}):
-            print(f"SKIP {p['id']}: no candles for {asset}")
-            continue
-        candles = snap["pools"][ckey]["candles"][-60:]
-        fig, ax = plt.subplots(figsize=(9, 4.5))
-        draw_candles(ax, candles, f"{p['id']} — {p['pool']} | {p['chain']}/{p['dex']}")
-        lo, hi = p["range_low"], p["range_high"]
-        ax.axhspan(lo, hi, color="#2962FF", alpha=0.10, label="LP range")
-        ax.axhline(lo, color="#2962FF", linestyle="--", linewidth=1)
-        ax.axhline(hi, color="#2962FF", linestyle="--", linewidth=1)
-        ax.axhline(p["reference_price"], color="black", linestyle=":", linewidth=1, label=f"ref {p['reference_price']}")
-        ax.legend(fontsize=7, loc="upper left")
-        ax.set_ylabel("USD")
-        fig.tight_layout()
-        fn = os.path.join(OUT, f"{p['id']}.png")
-        fig.savefig(fn, dpi=150)
-        plt.close(fig)
-        made.append(fn)
-        print(f"OK {fn}")
-    print(f"Charts: {len(made)}")
-
-if __name__ == "__main__":
-    main()
+        pid=p["id"]
+        if pid.startswith("P2"):
+            print("SKIP {}: no trustworthy historical USDC/USDT pool candles configured".format(pid)); continue
+        if pid.startswith("P3"):
+            candles=ratio_candles(pools["BTC-USD"]["candles"][-60:],pools["ETH-USD"]["candles"][-60:]); ylabel="ETH per WBTC"
+        else:
+            key={"ETH":"ETH-USD","BTC":"BTC-USD","SOL":"SOL-USD","AAPLx":"AAPL","TSLAx":"TSLA","NVDAx":"NVDA"}.get(p["chart_asset"])
+            if not key or key not in pools: print("SKIP {}: no candles for {}".format(pid,p["chart_asset"])); continue
+            candles=pools[key]["candles"][-60:]; ylabel="USD"
+        if not candles: print("SKIP {}: empty candles".format(pid)); continue
+        fig,ax=plt.subplots(figsize=(9,4.5)); title="{} — {} | {} / {}".format(pid,p["pool"],p["chain"],p["dex"])
+        if pid.startswith(("S1","S2","S3")): title+=" | underlying-stock proxy; pool price checked separately"
+        draw_candles(ax,candles,title); ax.axhspan(p["range_low"],p["range_high"],alpha=.10,label="configured LP range")
+        ax.axhline(p["range_low"],linestyle="--",linewidth=1); ax.axhline(p["range_high"],linestyle="--",linewidth=1)
+        ax.axhline(p["reference_price"],linestyle=":",linewidth=1,label="reference")
+        ax.set_ylabel(ylabel); ax.legend(fontsize=7,loc="upper left"); fig.tight_layout()
+        fn=os.path.join(OUT,pid+".png"); fig.savefig(fn,dpi=150); plt.close(fig); made+=1; print("OK",fn)
+    print("Charts generated:",made,"(P2 omitted until a reliable pool OHLCV source is configured)")
+if __name__=="__main__": main()

@@ -37,40 +37,9 @@ def live_price(kind, sym):
         return float(d["chart"]["result"][0]["meta"]["regularMarketPrice"])
 
 def check_positions(positions):
-    rows = []
-    for p in positions:
-        pid = p["id"]
-        try:
-            if pid.startswith("P2"):
-                px = 1.0
-                lo, hi = p["range_low"], p["range_high"]
-                st = "IN_RANGE" if lo <= px <= hi else "OUT_OF_RANGE *** REPOSITION ***"
-            elif pid.startswith("P3"):
-                b = live_price("crypto", "BTC-USD")
-                e = live_price("crypto", "ETH-USD")
-                px = b / e
-                lo, hi = p["range_low"], p["range_high"]
-                st = "IN_RANGE" if lo <= px <= hi else "OUT_OF_RANGE *** REPOSITION ***"
-                if "IN_RANGE" in st and (px < lo * 1.03 or px > hi * 0.97):
-                    st += " (NEAR_EDGE)"
-            elif pid.startswith("P1") or pid.startswith("P4"):
-                px = live_price("crypto", "ETH-USD")
-                lo, hi = p["range_low"], p["range_high"]
-                st = "IN_RANGE" if lo <= px <= hi else "OUT_OF_RANGE *** REPOSITION ***"
-                if "IN_RANGE" in st and (px < lo * 1.03 or px > hi * 0.97):
-                    st += " (NEAR_EDGE)"
-            else:
-                spot_sym = {"S1": "AAPL", "S2": "TSLA", "S3": "NVDA"}[pid[:2]]
-                px = live_price("stock", spot_sym)
-                lo, hi = p["range_low"], p["range_high"]
-                st = "IN_RANGE" if lo * 0.99 <= px <= hi * 1.01 else "OUT_OF_RANGE *** REPOSITION ***"
-                if "IN_RANGE" in st and (px < lo * 1.05 or px > hi * 0.95):
-                    st += " (NEAR_EDGE)"
-        except Exception as e:
-            px = None
-            st = "PRICE FETCH FAILED (" + str(e)[:120] + ")"
-        rows.append((p, px, st))
-    return rows
+    # Share the exact same live-pool checks as the two-hour monitor.
+    from check_2h import check_positions as monitor_positions
+    return monitor_positions(positions)
 
 def short_wallet(w):
     if w and w.startswith("0x") and len(w) == 42:
@@ -119,6 +88,7 @@ def main():
     rows = check_positions(positions)
     n_in = sum(1 for _, _, s in rows if s.startswith("IN_RANGE"))
     n_repo = sum(1 for _, _, s in rows if "REPOSITION" in s)
+    n_unavailable = sum(1 for _, px, _ in rows if px is None)
 
     wallet = os.getenv("WALLET_ADDRESS", "").strip()
     wallet_short = short_wallet(wallet)
@@ -145,10 +115,10 @@ def main():
     out = []
     out.append("# Daily LP Report — " + today)
     out.append("")
-    out.append("Profile: Conservative — Uniswap V3 (Ethereum + Base) + xStocks on Solana. Wallet linked (read-only): " + wallet_short)
+    out.append("Profile: Conservative — Uniswap V3 (Ethereum + Base) + xStocks on Solana. Public wallet address (read-only): " + wallet_short)
     out.append("Price snapshot (report time UTC " + datetime.datetime.utcnow().isoformat() + "): " + pxline + ".")
     out.append("Snapshot file: " + snap_time + ".")
-    out.append("2h check now: **" + str(n_in) + "/" + str(len(rows)) + " IN_RANGE, " + str(n_repo) + " REPOSITION signals.**")
+    out.append("2h check now: **" + str(n_in) + "/" + str(len(rows)) + " IN_RANGE, " + str(n_repo) + " REPOSITION, " + str(n_unavailable) + " DATA_UNAVAILABLE.**")
     out.append("")
     out.append("## Wallet (read-only, quote-only)")
     out.append("- Public address: " + wallet_short)
@@ -184,7 +154,7 @@ def main():
         return
     open(fn, "w").write(md)
     print("Wrote " + fn)
-    print(str(n_in) + "/" + str(len(rows)) + " IN_RANGE, " + str(n_repo) + " REPOSITION")
+    print(str(n_in) + "/" + str(len(rows)) + " IN_RANGE, " + str(n_repo) + " REPOSITION, " + str(n_unavailable) + " DATA_UNAVAILABLE")
     for p, px, st in rows:
         print(p["id"] + ": " + (fmt(px) if px else "fail") + " -> " + st)
 
